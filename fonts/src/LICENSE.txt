@@ -1,0 +1,10 @@
+Fonts in this folder are open-source and were downloaded as Latin-subset static TTFs
+from the Fontsource CDN (cdn.jsdelivr.net/fontsource), which repackages Google Fonts.
+
+SIL Open Font License 1.1:
+  Inter, Archivo, Archivo Black, Archivo Narrow, Barlow Condensed, Source Sans 3, IBM Plex Sans
+Apache License 2.0:
+  Arimo, Roboto, Roboto Condensed
+
+Both licenses allow commercial use, including rendering text into images.
+Full license texts: https://openfontlicense.org  and  https://www.apache.org/licenses/LICENSE-2.0

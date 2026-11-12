@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPF FastBuilder — Supplement Facts 出图工作台</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>SPF FastBuilder</h1>
+  <input id="productName" data-doc="productName" class="product" placeholder="产品名（用于导出文件名）">
+  <span class="spacer"></span>
+  <button id="btnSaveRecipe" title="把当前内容和版式设置存成一个 JSON 文件">导出配方</button>
+  <button id="btnLoadRecipe" title="载入之前导出的配方 JSON">载入配方</button>
+  <input id="fileRecipe" type="file" accept=".json,application/json" hidden>
+  <button id="btnSample">载入示例</button>
+  <button id="btnClear">清空</button>
+</header>
+
+<main>
+  <section class="editor">
+    <div class="card">
+      <h2>基本信息</h2>
+      <div class="grid3">
+        <label>标题<input data-doc="title"></label>
+        <label>Serving Size<input data-doc="servingSize" placeholder="2 Softgels"></label>
+        <label>Servings Per Container<input data-doc="servings" placeholder="45"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>成分表</h2>
+        <span class="hint">%DV 留空 = 自动计算；填 <code>-</code> = 强制不显示</span>
+      </div>
+      <div class="table-wrap">
+        <table class="rows">
+          <thead>
+            <tr>
+              <th class="c-name">名称</th>
+              <th class="c-form">来源形式（括号内）</th>
+              <th class="c-amt">含量</th>
+              <th class="c-unit">单位</th>
+              <th class="c-dv">%DV</th>
+              <th class="c-ind" title="缩进级别">缩进</th>
+              <th class="c-bold" title="名称加粗">粗</th>
+              <th class="c-rule" title="这一行下面的分隔线">行后线</th>
+              <th class="c-ops"></th>
+            </tr>
+          </thead>
+          <tbody id="rowsBody"></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button id="btnAddRow" class="primary-soft">＋ 添加一行</button>
+        <button id="btnPaste">粘贴批量导入…</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>脚注与其他成分</h2>
+      <div class="grid2">
+        <label>† 脚注<input data-doc="footDagger"></label>
+        <label>* 脚注<input data-doc="footStar"></label>
+      </div>
+      <div class="grid2">
+        <label>Other Ingredients 标签<input data-doc="otherLabel"></label>
+        <label>画在哪里
+          <select data-doc="otherPos">
+            <option value="outside">框外下方</option>
+            <option value="inside">框内</option>
+            <option value="none">不画进图里</option>
+          </select>
+        </label>
+      </div>
+      <label>Other Ingredients 内容<textarea data-doc="other" rows="3"></textarea></label>
+      <label>过敏原声明（可选）<input data-doc="allergen" placeholder="Contains: Soy."></label>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="card controls">
+      <div class="grid3">
+        <label>版式<select data-style="template" id="selTemplate"></select></label>
+        <label>标题字体<select data-style="titleFont" class="font-select"></select></label>
+        <label>正文字体<select data-style="bodyFont" class="font-select"></select></label>
+      </div>
+      <div class="grid4">
+        <label>面板宽度<input type="number" data-style="width" data-type="num" min="180" max="1600" step="10"></label>
+        <label>字号缩放<input type="number" data-style="scale" data-type="num" min="0.5" max="2.5" step="0.05"></label>
+        <label>行距<input type="number" data-style="lineGap" data-type="num" min="0.3" max="3" step="0.1"></label>
+        <label>外框粗细<input type="number" data-style="borderW" data-type="num" min="0.5" max="10" step="0.5"></label>
+      </div>
+      <div class="inline-row">
+        <label class="check"><input type="checkbox" data-style="border" data-type="bool">外框</label>
+        <label class="check"><input type="checkbox" data-style="formNewLine" data-type="bool">来源形式另起一行</label>
+        <span class="sep"></span>
+        <span class="lbl">颜色</span>
+        <button class="swatch" data-color="#000000" style="background:#000" title="黑色"></button>
+        <button class="swatch" data-color="#ffffff" style="background:#fff" title="白色"></button>
+        <input type="color" data-style="color" title="自定义颜色">
+        <span class="sep"></span>
+        <label class="inline">预览背景
+          <select data-style="previewBg">
+            <option value="light">浅色棋盘格</option>
+            <option value="dark">深色棋盘格</option>
+            <option value="white">纯白</option>
+            <option value="black">纯黑</option>
+          </select>
+        </label>
+        <label class="inline">预览缩放
+          <select data-style="zoom" data-type="num">
+            <option value="0.75">75%</option>
+            <option value="1">100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div id="previewWrap" class="preview-wrap bg-light">
+      <div id="preview"></div>
+    </div>
+    <ul id="warnings" class="warnings"></ul>
+
+    <div class="card export">
+      <label class="inline">PNG 倍率
+        <select data-style="pngScale" data-type="num">
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="3">3x</option>
+          <option value="4">4x</option>
+        </select>
+      </label>
+      <span id="sizeInfo" class="hint"></span>
+      <span class="spacer"></span>
+      <button id="btnCopy" class="primary">复制 PNG 到剪贴板</button>
+      <button id="btnPNG">下载 PNG</button>
+      <button id="btnSVG">下载 SVG</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="pasteDlg">
+  <h2>粘贴批量导入</h2>
+  <p class="hint">从 Excel 复制多行（名称 / 含量 / %DV 各一列），或粘贴文本，每行一个成分，例如：<br>
+    <code>Vitamin C (as Ascorbic Acid) 90 mg 100%</code></p>
+  <textarea id="pasteText" rows="8" placeholder="在这里粘贴…"></textarea>
+  <div class="table-wrap"><table class="rows mini"><thead><tr><th>名称</th><th>来源形式</th><th>含量</th><th>单位</th><th>%DV</th></tr></thead><tbody id="pastePreview"></tbody></table></div>
+  <div class="btn-row right">
+    <button id="pasteCancel">取消</button>
+    <button id="pasteReplace">替换现有成分</button>
+    <button id="pasteAppend" class="primary">追加到末尾</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script src="vendor/opentype.min.js"></script>
+<script src="fonts/fonts-data.js"></script>
+<script src="js/fonts.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/dv.js"></script>
+<script src="js/parse.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/render.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
